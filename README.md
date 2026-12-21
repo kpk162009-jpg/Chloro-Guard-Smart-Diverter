@@ -59,6 +59,12 @@ During bench-top testing, clean water registered ~40 mg/L (Green LED, main tank)
 
 ---
 
+## Prototype Visualization
+![Chloro-Guard Prototype Concept](images/prototype_concept.png)
+*AI-generated concept visualization of the Chloro-Guard bench-top setup.*
+
+---
+
 ## Team IGNITE X5
 * **Gowshika T** (26CH015)
 * **Godfrey Jude J** (26CH014)
