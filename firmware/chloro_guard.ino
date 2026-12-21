@@ -29,23 +29,23 @@ const int SERVO_SAFE_ANGLE   = 0;   // Main Tank route
 const int SERVO_DIVERT_ANGLE = 90;  // Bypass Sump route
 
 // -------------------- Control Thresholds -----------------
-const float THRESHOLD_MGL  = 250.0; // BIS IS 10500 reference threshold
-const float HYSTERESIS_MGL = 30.0;  // Returns to SAFE below 220 mg/L
+const float THRESHOLD_MGL  = 250.0f; // BIS IS 10500 reference threshold
+const float HYSTERESIS_MGL = 30.0f;  // Returns to SAFE below 220 mg/L
 bool isDiverting = false;
 
 // -------------------- ADC & Calibration ------------------
-const int NUM_SAMPLES = 60;         // 60-sample moving average
-const float ADC_MAX   = 4095.0;     // 12-bit ESP32 ADC
-const float V_REF     = 3.3;        // ESP32 reference voltage
+const int NUM_SAMPLES = 60;         // 60-sample average
+const float ADC_MAX   = 4095.0f;    // 12-bit ESP32 ADC
+const float V_REF     = 3.3f;       // ESP32 reference voltage
 
 // Two-point logarithmic calibration reference points (mg/L)
-const float CAL_CONC_LOW  = 30.0;
-const float CAL_CONC_HIGH = 300.0;
+const float CAL_CONC_LOW  = 30.0f;
+const float CAL_CONC_HIGH = 300.0f;
 
-// Replace these with your actual measured voltages (in Volts) during calibration
-// (Ideal Nernst slope is -59.16 mV per decade around the 1.65V virtual ground)
-const float V_CAL_LOW  = 1.750;     // Measured voltage at 30 mg/L
-const float V_CAL_HIGH = 1.691;     // Measured voltage at 300 mg/L
+// Example voltages based on the ideal -59.16 mV/decade Nernst slope near 1.65 V.
+// Replace these with your actual measured voltages during calibration.
+const float V_CAL_LOW  = 1.750f;    // Measured voltage at 30 mg/L
+const float V_CAL_HIGH = 1.691f;    // Measured voltage at 300 mg/L
 
 void setup() {
   Serial.begin(115200);
@@ -56,7 +56,7 @@ void setup() {
 
   // Configure ADC
   analogReadResolution(12);
-  analogSetAttenuation(ADC_11db); // Full 0 - 3.3V range
+  analogSetAttenuation(ADC_11db); // Approximate 0 - 3.3V input range
 
   // Configure Servo
   diverterServo.attach(SERVO_PIN);
@@ -81,88 +81,4 @@ void setup() {
 
 // Average 60 ADC samples and convert to voltage
 float readAveragedVoltage() {
-  long sum = 0;
-  for (int i = 0; i < NUM_SAMPLES; i++) {
-    sum += analogRead(SENSOR_PIN);
-    delay(5);
-  }
-  float avgADC = (float)sum / NUM_SAMPLES;
-  return (avgADC / ADC_MAX) * V_REF;
-}
-
-// Two-point logarithmic (Nernst) calibration
-float estimateChloride(float voltage) {
-  float logLow  = log10(CAL_CONC_LOW);
-  float logHigh = log10(CAL_CONC_HIGH);
-
-  float slope = (logHigh - logLow) / (V_CAL_HIGH - V_CAL_LOW);
-  float logConc = logLow + slope * (voltage - V_CAL_LOW);
-
-  float conc = pow(10.0, logConc);
-  return constrain(conc, 0.0, 2000.0); // Keep display within reasonable bounds
-}
-
-void updateDisplay(float chlorideMgL, float voltage) {
-  display.clearDisplay();
-
-  // Header
-  display.setTextSize(1);
-  display.setCursor(0, 0);
-  display.println("IGNITE X5: CHLORO-GUARD");
-
-  // Live Concentration
-  display.setTextSize(2);
-  display.setCursor(0, 16);
-  display.print((int)round(chlorideMgL));
-  display.setTextSize(1);
-  display.println(" mg/L");
-
-  // Operating Mode & Valve State
-  display.setCursor(0, 40);
-  if (isDiverting) {
-    display.println("MODE: DIVERT (>250)");
-    display.setCursor(0, 52);
-    display.println("VALVE: 90d DRAIN");
-  } else {
-    display.println("MODE: SAFE (<=250)");
-    display.setCursor(0, 52);
-    display.println("VALVE: 0d MAIN TANK");
-  }
-
-  display.display();
-}
-
-void loop() {
-  float voltage = readAveragedVoltage();
-  float chlorideMgL = estimateChloride(voltage);
-
-  // Threshold & Hysteresis Decision Logic
-  if (!isDiverting && chlorideMgL > THRESHOLD_MGL) {
-    isDiverting = true;
-  } else if (isDiverting && chlorideMgL < (THRESHOLD_MGL - HYSTERESIS_MGL)) {
-    isDiverting = false;
-  }
-
-  // Actuate Servo and LEDs
-  if (isDiverting) {
-    diverterServo.write(SERVO_DIVERT_ANGLE);
-    digitalWrite(RED_LED_PIN, HIGH);
-    digitalWrite(GREEN_LED_PIN, LOW);
-  } else {
-    diverterServo.write(SERVO_SAFE_ANGLE);
-    digitalWrite(RED_LED_PIN, LOW);
-    digitalWrite(GREEN_LED_PIN, HIGH);
-  }
-
-  // Update OLED and Serial Monitor
-  updateDisplay(chlorideMgL, voltage);
-
-  Serial.print("Voltage: ");
-  Serial.print(voltage, 3);
-  Serial.print(" V | Cl-: ");
-  Serial.print(chlorideMgL, 1);
-  Serial.print(" mg/L | State: ");
-  Serial.println(isDiverting ? "DIVERT" : "SAFE");
-
-  delay(500);
-}
+  long sum = 0
